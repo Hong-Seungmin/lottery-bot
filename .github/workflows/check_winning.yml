@@ -1,7 +1,8 @@
 name: Check Winning
+
+# Daily Trigger Chain(daily.yml)이 매주 일요일(KST)에 실행한다.
+# schedule 트리거는 이 저장소에서 신뢰할 수 없어 제거했다.
 on:
-  schedule:
-    - cron: 0 1 * * 0 # every Sunday on 10:00 AM (KST)
   workflow_dispatch:
 
 jobs:
@@ -41,8 +42,10 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          curl -s -X POST \
+          response=$(curl -sS -X POST \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             -d chat_id="${TELEGRAM_CHAT_ID}" \
             -d disable_web_page_preview=true \
-            --data-urlencode "text=🚨 복권 봇: 당첨확인 워크플로 실패"$'\n'"실행 로그: ${RUN_URL}"
+            --data-urlencode "text=🚨 복권 봇: 당첨확인 워크플로 실패"$'\n'"실행 로그: ${RUN_URL}")
+          # 응답을 확인하지 않으면 토큰이 무효화됐을 때 실패 알림이 조용히 사라진다.
+          echo "${response}" | grep -q '"ok":true' || { echo "::error::텔레그램 전송 실패: ${response}"; exit 1; }

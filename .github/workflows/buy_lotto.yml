@@ -1,8 +1,22 @@
 name: Buy lotto
+
+# 주 트리거는 Daily Trigger Chain(daily.yml)이 보내는 workflow_dispatch 다.
+# schedule 은 이 저장소에서 여러 번 조용히 멈췄기 때문에 보조로만 남긴다.
+# 두 경로가 같은 날 겹쳐도 회차별 구매 가드가 중복 구매를 막는다.
 on:
   schedule:
     - cron: 30 2 * * * # every day on 11:30 AM (KST)
   workflow_dispatch:
+
+# 두 트리거가 동시에 들어오면 구매 이력 확인과 결제 사이에 경합이 생길 수
+# 있으므로 한 번에 하나씩만 실행한다.
+concurrency:
+  group: buy-lotto
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
 
 jobs:
   build:
@@ -48,8 +62,24 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          curl -s -X POST \
+          response=$(curl -sS -X POST \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             -d chat_id="${TELEGRAM_CHAT_ID}" \
             -d disable_web_page_preview=true \
-            --data-urlencode "text=🚨 복권 봇: 구매 워크플로 실패"$'\n'"실행 로그: ${RUN_URL}"
+            --data-urlencode "text=🚨 복권 봇: 구매 워크플로 실패"$'\n'"실행 로그: ${RUN_URL}")
+          # 응답을 확인하지 않으면 토큰이 무효화됐을 때 실패 알림이 조용히 사라진다.
+          echo "${response}" | grep -q '"ok":true' || { echo "::error::텔레그램 전송 실패: ${response}"; exit 1; }
+
+      # 연쇄 트리거가 사라졌다면 여기서 되살린다. schedule 이나 수동 실행으로
+      # 이 워크플로가 한 번이라도 돌면 연쇄가 복구된다.
+      - name: Revive the trigger chain if it is gone
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          alive=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow daily.yml --limit 30 \
+                --json status --jq '[.[] | select(.status != "completed")] | length') || exit 0
+          echo "살아 있는 연쇄 고리: ${alive}개"
+          if [ "${alive}" -eq 0 ]; then
+            gh workflow run daily.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" || true
+          fi
