@@ -1,7 +1,6 @@
 name: Keep GitHub Actions Alive
 
-# Daily Trigger Chain(daily.yml)이 매주 월요일(KST)에 실행한다.
-# 빈 커밋으로 저장소 활동을 남기고, 실제 구매 여부를 담은 하트비트를 보낸다.
+# 수동 실행 전용. 실제 구매 여부를 담은 하트비트를 보낸다.
 on:
   workflow_dispatch: # 수동으로도 실행 가능하게 설정
 
