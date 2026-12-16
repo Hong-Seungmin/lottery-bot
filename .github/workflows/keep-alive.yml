@@ -1,7 +1,8 @@
 name: Keep GitHub Actions Alive
 
 # Daily Trigger Chain(daily.yml)이 매주 월요일(KST)에 실행한다.
-# 빈 커밋으로 저장소 활동을 남기고, 실제 구매 여부를 담은 하트비트를 보낸다.
+# 빈 커밋으로 저장소 활동을 남겨 schedule 보조 트리거가 60일 비활성으로
+# 꺼지지 않게 한다. 하트비트는 Buy lotto 가 매일 보낸다.
 on:
   workflow_dispatch: # 수동으로도 실행 가능하게 설정
 
@@ -23,22 +24,6 @@ jobs:
           # 비어있는 커밋 생성
           git commit --allow-empty -m "chore: keep github actions alive [skip ci]"
           git push
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-          cache: 'pip'
-      - run: pip install -r requirements.txt
-
-      - name: Send heartbeat
-        run: python controller.py heartbeat
-        env:
-          USERNAME: ${{ secrets.USERNAME }}
-          PASSWORD: ${{ secrets.PASSWORD }}
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
       - name: Notify on failure
         if: failure()
