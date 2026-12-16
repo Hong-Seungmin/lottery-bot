@@ -1,7 +1,6 @@
 name: Check Winning
 
-# Daily Trigger Chain(daily.yml)이 매주 일요일(KST)에 실행한다.
-# schedule 트리거는 이 저장소에서 신뢰할 수 없어 제거했다.
+# 수동 실행 전용.
 on:
   workflow_dispatch:
 
