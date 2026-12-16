@@ -237,8 +237,8 @@ class Notification:
         message = (
             f"{header}\n"
             f"{self._escape(detail)}\n"
-            "\n이 메시지가 한 주 이상 오지 않으면 GitHub Actions 예약 실행이 "
-            "멈춘 것이니 확인이 필요합니다."
+            "\n이 메시지는 매일 옵니다. 하루라도 오지 않으면 GitHub Actions "
+            "실행이 멈춘 것이니 확인이 필요합니다."
         )
         self._send_message(destination, message)
 
